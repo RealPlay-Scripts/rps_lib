@@ -10,7 +10,7 @@ author 'real play scripts'
 
 description 'Framework-agnostic utility library for ESX / QBCore / QBox / standalone'
 
-version '3.4.0'
+version '3.2.2'
 
 --[[
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -24,7 +24,7 @@ version '3.4.0'
 shared_scripts {
     '@ox_lib/init.lua',
     'init.lua',
-    'config.lua',
+    'configs/config.lua',
     'shared/utils.lua',
     'framework/init.lua',
     'integrations/garages/init.lua',
@@ -34,7 +34,11 @@ shared_scripts {
     'integrations/inventory/init.lua',
     'integrations/phone/init.lua',
     'integrations/bank/init.lua',
-    'integrations/dispatch/init.lua'
+    'integrations/dispatch/init.lua',
+    'integrations/key/init.lua',
+    'integrations/jail/init.lua',
+    'configs/config_drugs.lua',
+    'integrations/drugs/init.lua'
 }
 
 -- Client-only
@@ -81,6 +85,14 @@ client_scripts {
     'integrations/dispatch/ps/client.lua',
     'integrations/dispatch/tk/client.lua',
     'integrations/dispatch/none/client.lua',
+    'integrations/key/jg/client.lua',
+    'integrations/key/qbx/client.lua',
+    'integrations/key/qb/client.lua',
+    'integrations/key/none/client.lua',
+    'integrations/jail/tk/client.lua',
+    'integrations/jail/none/client.lua',
+    'integrations/drugs/rcore/client.lua',
+    'integrations/drugs/none/client.lua',
     'client/3dtext.lua',
     'client/client.lua'
 }
@@ -124,6 +136,14 @@ server_scripts {
     'integrations/dispatch/ps/server.lua',
     'integrations/dispatch/tk/server.lua',
     'integrations/dispatch/none/server.lua',
+    'integrations/key/jg/server.lua',
+    'integrations/key/qbx/server.lua',
+    'integrations/key/qb/server.lua',
+    'integrations/key/none/server.lua',
+    'integrations/jail/tk/server.lua',
+    'integrations/jail/none/server.lua',
+    'integrations/drugs/rcore/server.lua',
+    'integrations/drugs/none/server.lua',
     'server/server.lua'
 }
 
@@ -166,7 +186,20 @@ exports {
     'GetPhoneNumber',
     'GetBankName',
     'OpenBank',
-    'GetDispatchName'
+    'GetDispatchName',
+    'GetKeyName',
+    'HasKeys',
+    'GetKeys',
+    'GetJailName',
+    'JailPlayer',
+    'SeizeItems',
+    'GetJailTime',
+    'GetDrugsName',
+    'ReportDrugUse',
+    'StartMinigame',
+    'StartMinigameAsync',
+    'IsMinigameActive',
+    'CancelMinigame'
 }
 
 -- Server exports
@@ -206,6 +239,8 @@ server_exports {
     'SetPlayerJob',
     'SetJob',
     'HasPermission',
+    'GetPlayerMetadata',
+    'SetPlayerMetadata',
     'CreateUseableItem',
     'GetOfflinePlayer',
     'GetEmployeesByJob',
@@ -223,7 +258,36 @@ server_exports {
     'RemoveAccountMoney',
     'TransferAccountMoney',
     'GetDispatchName',
-    'DispatchAlert'
+    'DispatchAlert',
+    'GetKeyName',
+    'GiveKeys',
+    'RemoveKeys',
+    'HasKeys',
+    'GetKeys',
+    'UnlockVehicle',
+    'SetVehicleLocked',
+    'GetJailName',
+    'JailPlayer',
+    'UnjailPlayer',
+    'GetJailTime',
+    'IsJailed',
+    'GetJailedPlayers',
+    'SeizeItems',
+    'RemoveSentence',
+    'GetDrugsName',
+    'MarkDrugUse',
+    'GetActiveDrugs',
+    'IsOnDrug',
+    'ClearDrugUse',
+    'GetDrugForItem',
+    'RegisterDrugEvent',
+    'HasUpgrade',
+    'GetPurchasedUpgrades',
+    'GetUpgradeConfig',
+    'GetCategoryUpgrades',
+    'IsUpgradeAvailable',
+    'GetLabBonuses',
+    'GetAllLabBonuses'
 }
 
 dependency {
@@ -231,8 +295,7 @@ dependency {
 }
 
 escrow_ignore {
-    'config.lua',
-    'integrations/**/**.lua'
+    'configs/*.lua'
 }
 
 --[[

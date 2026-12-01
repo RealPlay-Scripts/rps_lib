@@ -1,5 +1,6 @@
+
 --[[
-    config.lua
+    configs/config.lua
     Central configuration for the lib resource. Edit these values directly —
     no convars required, no fxmanifest changes needed.
 ]]
@@ -90,6 +91,36 @@ Config.Bank = 'auto'
 ---   'tk'   - force integrations/dispatch/tk   (tk_dispatch)
 ---   'none' - no dispatch integration
 Config.Dispatch = 'auto'
+
+--- Which vehicle-key integration to use.
+---   'auto' - auto-detect jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (recommended)
+---   'jg'   - force integrations/key/jg  (jg-vehiclekeys)
+---   'qbx'  - force integrations/key/qbx (qbx_vehiclekeys — Qbox's own, NOT qbx_core)
+---   'qb'   - force integrations/key/qb  (qb-vehiclekeys — QBCore community resource)
+---   'none' - no vehicle-key integration
+Config.Key = 'auto'
+
+--- Which jail integration to use.
+---   'auto' - auto-detect tk_jail, else none (recommended)
+---   'tk'   - force integrations/jail/tk (tk_jail)
+---   'none' - no jail integration
+--- The server functions (JailPlayer/UnjailPlayer/GetJailTime/IsJailed/
+--- GetJailedPlayers/SeizeItems/RemoveSentence) are the authoritative,
+--- unchecked path. The client functions (JailPlayer/SeizeItems/GetJailTime)
+--- go through tk_jail's own client exports instead, which enforce the
+--- calling player's own permission check — see INTEGRATION_GUIDE.md §6k.
+Config.Jail = 'auto'
+
+--- Which drugs integration to use. rcore_drugs' real API is a generic
+--- minigame runner (client) + a lab-upgrade/bonus query system (server),
+--- not a "plant/harvest/sell" surface — see INTEGRATION_GUIDE.md §6l.
+---   'auto'  - auto-detect rcore_drugs, else none (recommended)
+---   'rcore' - force integrations/drugs/rcore (rcore_drugs)
+---   'none'  - no drugs integration
+Config.Drugs = 'auto'
+
+--- Drug USE tracking (drug tests, multi drug script) is configured in
+--- configs/config_drugs.lua -> Config.DrugUse (same folder)
 
 --- Print debug info to console (detected framework, missing callbacks, etc.)
 Config.Debug = true

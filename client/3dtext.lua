@@ -59,6 +59,21 @@ local DEFAULTS = {
 ---                              otherwise the whole text)
 ---     accentColor     {r,g,b}  accent used by `fancy` (glow/border/title)      (default {255,205,70}, gold)
 --- }
+-- Per-frame callers pass the same strings every frame; cache the split lines
+-- (bounded so dynamic text like countdowns can't grow it forever) and reuse
+-- one scratch table for line heights instead of allocating per call.
+local splitCache, splitCacheSize = {}, 0
+local function splitLines(text)
+    local lines = splitCache[text]
+    if lines then return lines end
+    if splitCacheSize >= 256 then splitCache, splitCacheSize = {}, 0 end
+    lines = lib.string.split(text, '\n')
+    splitCache[text] = lines
+    splitCacheSize = splitCacheSize + 1
+    return lines
+end
+local lineHeights = {}
+
 --- @return boolean drawn — false if culled by maxDistance or fully faded out
 function lib.drawText3D(coords, text, options)
     options = options or {}
@@ -98,7 +113,7 @@ function lib.drawText3D(coords, text, options)
 
     if alpha <= 0 then return false end
 
-    local lines = lib.string.split(text, '\n')
+    local lines = splitLines(text)
     local lineCount = #lines
     local maxLineLen = 0
     for i = 1, lineCount do
@@ -117,7 +132,6 @@ function lib.drawText3D(coords, text, options)
     -- vertical position from, so they're guaranteed to agree instead of relying
     -- on two independent approximations lining up by luck.
     local titleScale = drawScale * 1.08
-    local lineHeights = {}
     local totalTextHeight = 0
     for i = 1, lineCount do
         local isTitle = fancy and i == 1

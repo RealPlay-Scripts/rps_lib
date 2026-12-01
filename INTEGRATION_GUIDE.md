@@ -61,6 +61,9 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `GetPhoneName` | `() -> 'lb_phone'\|'qb_phone'\|'none'` | See §6g |
 | `GetBankName` | `() -> 'qb-banking'\|'renewed-banking'\|'qbox'\|'none'` | See §6h |
 | `GetDispatchName` | `() -> 'qb'\|'qbx'\|'esx'\|'ox'\|'ps'\|'tk'\|'none'` | See §6i |
+| `GetKeyName` | `() -> 'jg'\|'qbx'\|'qb'\|'none'` | See §6j |
+| `GetJailName` | `() -> 'tk'\|'none'` | See §6k |
+| `GetDrugsName` | `() -> 'rcore'\|'none'` | See §6l |
 | `GetJobs` | `() -> table` | Framework's shared job table, passthrough (not normalized) |
 
 ### Client only
@@ -91,12 +94,23 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `AddPhoneContact` | `(name, number)` | Adds a contact to the local player's own phone — see §6g |
 | `GetPhoneNumber` | `() -> string\|nil` | Local player's own phone number — see §6g |
 | `OpenBank` | `(accountType?)` | Opens the banking UI; no-op on integrations with none of their own — see §6h |
+| `HasKeys` | `(plateOrNetId) -> bool` | **Not authoritative** — UI gating only — see §6j |
+| `GetKeys` | `() -> table` | Local player's own key copies, shape varies by integration — see §6j |
+| `JailPlayer` | `(targetId, minutes?, jailType?, cellIndex?, teleport?, notes?) -> bool` | **Not authoritative** — goes through the active integration's own client export (enforces the calling player's own permission check) — see §6k |
+| `SeizeItems` | `(targetId) -> bool` | **Not authoritative**, same caveat — see §6k |
+| `GetJailTime` | `(targetId?) -> number` | `targetId` omitted = the local player — see §6k |
+| `StartMinigame` | `(name) -> bool` | Blocks until the minigame resolves; `true` if completed — see §6l |
+| `StartMinigameAsync` | `(name, callback)` | `callback(success)` instead of blocking — see §6l |
+| `IsMinigameActive` | `(name) -> bool` | |
+| `CancelMinigame` | `(name) -> bool` | |
 
 ### Server only
 
 | Function | Signature | Notes |
 |---|---|---|
 | `GetPlayerData` | `(source) -> table\|nil` | |
+| `GetPlayerMetadata` | `(source, key?) -> any` | Character metadata (ESX meta / QB `PlayerData.metadata`); `key = nil` returns the whole table |
+| `SetPlayerMetadata` | `(source, key, value) -> bool` | Saved with the character; standalone keeps it in memory only. Event `rps_lib:server:playerLoaded (source)` fires when a character loads |
 | `GetIdentifier` | `(source) -> string\|nil` | citizenid / esx identifier / license |
 | `Notify` | `(source, message, type?)` | |
 | `AddMoney` / `RemoveMoney` | `(source, amount, account?)` | `account`: `'bank'\|'cash'`, default `'bank'` |
@@ -141,6 +155,25 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `AddAccountMoney` / `RemoveAccountMoney` | `(accountName, amount, reason?) -> bool` | See §6h |
 | `TransferAccountMoney` | `(fromAccount, toAccount, amount, reason?) -> bool` | See §6h |
 | `DispatchAlert` | `(options) -> bool` | `options = { title?, message?, code?, coords?, jobs?, priority?, blip? }`, `blip.radius` draws a search circle on every integration — see §6i |
+| `GiveKeys` / `RemoveKeys` | `(source, plate, model?) -> bool` | See §6j |
+| `HasKeys` | `(source, plateOrNetId) -> bool` | `plateOrNetId`: a plate (string) or a vehicle's network id (number) — see §6j |
+| `GetKeys` | `(source) -> table` | Shape varies by integration, passthrough — see §6j |
+| `UnlockVehicle` | `(source, plate, model?) -> bool` | Server-side action — the player needs no key or proximity — see §6j |
+| `SetVehicleLocked` | `(vehicle, locked) -> bool` | `vehicle` is a server-side entity id, not a plate — see §6j |
+| `JailPlayer` | `(targetId, minutes?, jailType?, cellIndex?, teleport?, notes?) -> bool` | Authoritative, unchecked — `minutes` omitted = no end; `jailType`: `'jail'\|'lockup'` — see §6k |
+| `UnjailPlayer` | `(targetId, teleport?) -> bool` | No-op if the player has no sentence |
+| `GetJailTime` | `(targetId) -> number` | Minutes left, or `0` if not jailed **or** jailed with no end — see `IsJailed` |
+| `IsJailed` | `(targetId) -> bool` | Cross-references the jailed-players list by identifier — see §6k |
+| `GetJailedPlayers` | `(includeOffline?) -> table` | Passthrough, shape varies by integration |
+| `HasUpgrade` | `(labId, upgradeKey) -> bool` | Keyed by `labId`, not `source` — see §6l |
+| `GetPurchasedUpgrades` | `(labId) -> table` | Contents not normalized, passthrough |
+| `GetUpgradeConfig` | `(upgradeKey) -> table\|nil, string\|nil` | Returns TWO values: config, categoryKey — see §6l |
+| `GetCategoryUpgrades` | `(categoryKey) -> table` | Contents not normalized, passthrough |
+| `IsUpgradeAvailable` | `(labId, upgradeKey) -> bool` | |
+| `GetLabBonuses` | `(labId, bonusType, drugType?) -> number` | |
+| `GetAllLabBonuses` | `(labId) -> table` | Default keys: `fasterTime`, `moreItems`, `fasterGrowth`, `lessPolice` |
+| `SeizeItems` | `(targetId) -> bool` | |
+| `RemoveSentence` | `(targetId, minutes) -> bool` | Shortens a timed sentence; can't shorten one with no end |
 
 ## 5. Worked example: a full resource using `rps_lib`
 
@@ -471,6 +504,78 @@ exports.rps_lib:DispatchAlert({
 `blip = { sprite?, color?, scale?, duration?, radius?, radiusAlpha? }` — `radius` (metres) adds a search-area circle and works on **every** integration: `esx` draws it natively, and for `qb`/`qbx`/`ox`/`ps`/`tk` `rps_lib` sends the circle itself (`tk` included on purpose — tk_dispatch drops its sprite blip when given a radius, so the integration never passes one) to every online player whose job name (or job type, e.g. `leo`) is in `jobs`, alongside that resource's own alert. `duration` is in seconds (default 30). Example: `blip = { radius = 120.0, radiusAlpha = 100, duration = 60 }`.
 
 `jobs` defaults to `{ 'police' }` (`{ 'leo' }` on `ps`). `esx` has no dedicated third-party resource the way the others do, so it's a native implementation — broadcasts directly to every online player with a matching job, each client drawing its own notification + temporary blip, same philosophy as `esx-garage`. `qbx` (y_dispatch) is the one integration split across both sides: its real alert export only exists client-side, so the server resolves matching players and asks each client to fire it locally. `qb`'s `dispatchcodename` needs a matching entry in qb-dispatch's own `sv_dispatchcodes.lua` for a custom blip/sound style — without one it still fires, just without that styling. `ps`'s exact field names are inferred (its `CustomAlert` export is confirmed to exist, but its fields come from a sibling export's confirmed shape, not from reading `CustomAlert` itself) — verify against your installed copy if something doesn't land right.
+
+## 6j. Vehicle keys
+
+`jg` (jg-vehiclekeys), `qbx` (qbx_vehiclekeys), `qb` (qb-vehiclekeys), `none`.
+
+```lua
+-- Server
+exports.rps_lib:GiveKeys(source, plate)
+local keyed = exports.rps_lib:HasKeys(source, plate)
+exports.rps_lib:UnlockVehicle(source, plate) -- no key/proximity check, server-side action
+exports.rps_lib:SetVehicleLocked(vehicleServerEntity, true)
+
+-- Client — convenience only, not authoritative (same caveat as HasItem)
+local keyed = exports.rps_lib:HasKeys(plate)
+```
+
+`plateOrNetId` (on `HasKeys`) accepts either a plate (string) or a vehicle's network id (number) on `jg`/`qbx`; `qb` (qb-vehiclekeys) only accepts a plate. `SetVehicleLocked`'s `vehicle` is a server-side entity id, not a plate, on every integration.
+
+**Per-integration differences:**
+- **`jg`** — the fullest API; `GetKeys` returns jg-vehiclekeys' own array of key tables as-is (`keyId`, `vehicleId`, `plate`, `model`, `valid`, `expiresAt`, ...) — always check each entry's `valid` field.
+- **`qbx`** (qbx_vehiclekeys — **not** qbx_core, which has no vehicle-key exports at all) and **`qb`** (qb-vehiclekeys) both lack a "list this player's keys" API, so `GetKeys` always returns `{}` under either. Neither exposes a plate-based unlock/lock export either, so `UnlockVehicle`/`SetVehicleLocked` call `SetVehicleDoorsLocked` directly for both rather than going through the third-party resource. `qbx_vehiclekeys` addresses vehicles by live entity, so a plate is resolved to a currently-spawned vehicle first — this only works for vehicles that are actually spawned/networked right now, the same limitation every entity-based key system here has.
+- **`qb`** has no confirmed client-side export of its own, so `HasKeys`/`GetKeys` are no-ops (`false`/`{}`) on the client specifically for this integration.
+
+jg-vehiclekeys is a much larger API than what's exposed here — GPS vehicle tracking, Ghost immobiliser PINs, ownership-transfer and parking-policy hooks, and keyring/lockpicking item-use handlers all exist on the real resource but aren't wired into this module. There's no second provider yet to generalize a shape against, and several of those (PIN changes, ownership transfer) carry security/consistency requirements specific to jg-vehiclekeys' own policy engine. Call `exports['jg-vehiclekeys']` directly for those; ask for them to be added here if you need a provider-agnostic wrapper.
+
+## 6k. Jail
+
+`tk` (tk_jail), `none`. Unlike most categories here, the client and server halves are genuinely different, not just two sides of the same data:
+
+```lua
+-- Server — authoritative, unchecked (caller's job to gate who can use it)
+exports.rps_lib:JailPlayer(targetId, 20, 'lockup', 2) -- 20 minutes, lockup cell 2
+exports.rps_lib:UnjailPlayer(targetId)
+local minutesLeft = exports.rps_lib:GetJailTime(targetId)
+local jailed = exports.rps_lib:IsJailed(targetId)
+
+-- Client — goes through tk_jail's own client export, which enforces the
+-- calling (local) player's own job/admin-group permission check and caps
+-- (a time limit, a shorter notes length, a 10m proximity requirement on
+-- SeizeItems) — NOT authoritative, same caveat as HasItem
+exports.rps_lib:JailPlayer(targetId, 20) -- only works if the local player has a suitable job/admin group
+local minutesLeft = exports.rps_lib:GetJailTime() -- targetId omitted = the local player
+```
+
+There's no client `UnjailPlayer` — tk_jail's own client unjail export does nothing (its docs say to use the server export instead), so it isn't wired up on that side at all.
+
+`JailPlayer` calling an already-jailed player starts a new sentence with the new time (tk_jail's own behavior, both sides). `jail`/`unjail`/`seizeItems`/`removeSentence` don't document a return value at all (confirmed by reading the full page twice), so they're treated as fire-and-forget (always `true` once called) rather than assuming a success signal that was never shown. Only `getSentence`/`getJailedPlayers` have a confirmed return shape (both single-value).
+
+`IsJailed` (server-only) exists because tk_jail itself has no equivalent — `getSentence` returns `0` for both "not jailed" and "jailed with no end time", so it can't tell those apart. `IsJailed` instead resolves `targetId` to its identifier (via `GetIdentifier`) and checks whether it appears in `GetJailedPlayers(true)` (includes offline players) — the only reliable signal tk_jail actually exposes for this. Caveat: `getJailedPlayers` appears to read from tk_jail's own storage rather than reflecting a jail call instantly, so calling `IsJailed` immediately after `JailPlayer` in the same tick may still report `false` — not confirmed against an installed copy, but worth knowing before relying on it for a same-tick check.
+
+## 6l. Drugs
+
+`rcore` (rcore_drugs), `none`. **This isn't a "plant/harvest/sell" module** — rcore_drugs' real public API (confirmed against its own docs) has no exports or events for planting, harvesting, processing, NPC selling, addiction/overdose, or police detection at all. What it actually exposes is a generic minigame runner (client, used by its own processing minigames) and a lab-upgrade/bonus query system (server, keyed by `labId`):
+
+```lua
+-- Client — runs one of rcore_drugs' own configured minigames by name
+local completed = exports.rps_lib:StartMinigame('meth_reaction_tank')
+
+-- or non-blocking:
+exports.rps_lib:StartMinigameAsync('weed_packaging', function(success)
+    -- ...
+end)
+
+-- Server — keyed by labId, not source
+local hasUpgrade = exports.rps_lib:HasUpgrade(labId, 'fasterTime')
+local bonus = exports.rps_lib:GetLabBonuses(labId, 'fasterTime', 'meth')
+local config, categoryKey = exports.rps_lib:GetUpgradeConfig('someUpgradeKey')
+```
+
+`GetUpgradeConfig` returns **two** values (`config`, `categoryKey`), confirmed via rcore_drugs' own two-variable usage example — capture both, not just the first. The internal fields of `GetPurchasedUpgrades`/`GetCategoryUpgrades`'s returned tables and `GetUpgradeConfig`'s config table aren't documented by rcore_drugs itself, so they're passed through as-is. `GetAllLabBonuses`'s default keys (`fasterTime`, `moreItems`, `fasterGrowth`, `lessPolice`) are from rcore_drugs' own example — other keys may exist and aren't documented either way.
+
+rcore_drugs also fires `rcore_drugs:api:client:onDealSuccess(selectedDrugs, totalPrice)` and `rcore_drugs:api:server:onDealSuccess(playerId, selectedDrugs, totalPrice)` when a deal completes. These are plain FiveM events, not exports — there's no cross-provider variance to abstract over with only one provider, so just `RegisterNetEvent`/`AddEventHandler` them directly instead of going through `rps_lib`.
 
 ## 7. The callback bridge, explained
 

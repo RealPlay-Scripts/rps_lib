@@ -84,6 +84,20 @@ function HasPermission(source, permission)
     return lib.framework.impl.HasPermission(source, permission) == true
 end
 
+--- Player metadata saved with the character: ESX xPlayer meta, QBCore/Qbox
+--- PlayerData.metadata, standalone = in memory for the session only.
+--- key = nil returns the whole metadata table.
+function GetPlayerMetadata(source, key)
+    if not lib.framework.ready or not lib.framework.impl.GetMetadata then return nil end
+    return lib.framework.impl.GetMetadata(source, key)
+end
+
+--- Writes one metadata key (value must not be nil). Returns bool.
+function SetPlayerMetadata(source, key, value)
+    if not lib.framework.ready or not lib.framework.impl.SetMetadata then return false end
+    return lib.framework.impl.SetMetadata(source, key, value) == true
+end
+
 --- Registers a server-side "use item" handler: handler(source, itemName).
 --- Framework detection finishes asynchronously (see framework/init.lua), but
 --- registering a useable item is conventionally done at the very top level
@@ -412,6 +426,114 @@ function DispatchAlert(options)
 end
 
 -- ─────────────────────────────────────────────
+-- Vehicle keys (delegates to lib.key.impl — see integrations/key/)
+-- ─────────────────────────────────────────────
+
+--- model (optional): spawn name (string) or model hash (number).
+function GiveKeys(source, plate, model)
+    return lib.key.impl.GiveKeys(source, plate, model)
+end
+
+function RemoveKeys(source, plate, model)
+    return lib.key.impl.RemoveKeys(source, plate, model)
+end
+
+--- plateOrNetId: a plate (string) or a vehicle's network id (number).
+function HasKeys(source, plateOrNetId)
+    return lib.key.impl.HasKeys(source, plateOrNetId)
+end
+
+--- Shape varies by integration — passthrough, not normalized.
+function GetKeys(source)
+    return lib.key.impl.GetKeys(source)
+end
+
+--- Server-side action — the player needs no key or proximity.
+function UnlockVehicle(source, plate, model)
+    return lib.key.impl.UnlockVehicle(source, plate, model)
+end
+
+--- vehicle is a server-side entity id (not a plate).
+function SetVehicleLocked(vehicle, locked)
+    return lib.key.impl.SetVehicleLocked(vehicle, locked)
+end
+
+-- ─────────────────────────────────────────────
+-- Jail (delegates to lib.jail.impl — see integrations/jail/). Server-only.
+-- ─────────────────────────────────────────────
+
+--- minutes (optional): no value means no end. jailType: 'jail' | 'lockup'
+--- (default 'jail'). cellIndex (lockup only): 1-based cell index.
+function JailPlayer(targetId, minutes, jailType, cellIndex, teleport, notes)
+    return lib.jail.impl.JailPlayer(targetId, minutes, jailType, cellIndex, teleport, notes)
+end
+
+function UnjailPlayer(targetId, teleport)
+    return lib.jail.impl.UnjailPlayer(targetId, teleport)
+end
+
+--- Minutes left, or 0 if not jailed OR jailed with no end time — those two
+--- can't be told apart this way; use IsJailed if you need to know which.
+function GetJailTime(targetId)
+    return lib.jail.impl.GetJailTime(targetId)
+end
+
+function IsJailed(targetId)
+    return lib.jail.impl.IsJailed(targetId)
+end
+
+--- includeOffline (default false). Shape varies by integration, passthrough.
+function GetJailedPlayers(includeOffline)
+    return lib.jail.impl.GetJailedPlayers(includeOffline)
+end
+
+function SeizeItems(targetId)
+    return lib.jail.impl.SeizeItems(targetId)
+end
+
+--- Shortens a timed sentence by `minutes`, releasing the player once it
+--- reaches zero. A sentence with no end cannot be shortened.
+function RemoveSentence(targetId, minutes)
+    return lib.jail.impl.RemoveSentence(targetId, minutes)
+end
+
+-- ─────────────────────────────────────────────
+-- Drugs (delegates to lib.drug.impl — see integrations/drugs/). Lab
+-- functions are keyed by labId, not source.
+-- ─────────────────────────────────────────────
+
+function HasUpgrade(labId, upgradeKey)
+    return lib.drug.impl.HasUpgrade(labId, upgradeKey)
+end
+
+--- Contents of the returned table vary by integration, passthrough.
+function GetPurchasedUpgrades(labId)
+    return lib.drug.impl.GetPurchasedUpgrades(labId)
+end
+
+--- Returns TWO values: config (table|nil), categoryKey (string|nil).
+function GetUpgradeConfig(upgradeKey)
+    return lib.drug.impl.GetUpgradeConfig(upgradeKey)
+end
+
+function GetCategoryUpgrades(categoryKey)
+    return lib.drug.impl.GetCategoryUpgrades(categoryKey)
+end
+
+function IsUpgradeAvailable(labId, upgradeKey)
+    return lib.drug.impl.IsUpgradeAvailable(labId, upgradeKey)
+end
+
+--- drugType is optional.
+function GetLabBonuses(labId, bonusType, drugType)
+    return lib.drug.impl.GetLabBonuses(labId, bonusType, drugType)
+end
+
+function GetAllLabBonuses(labId)
+    return lib.drug.impl.GetAllLabBonuses(labId)
+end
+
+-- ─────────────────────────────────────────────
 -- Server callback registry (paired with client TriggerServerCallback)
 -- ─────────────────────────────────────────────
 
@@ -509,6 +631,8 @@ exports('GetJobs', GetJobs)
 exports('SetPlayerJob', SetPlayerJob)
 exports('SetJob', SetJob)
 exports('HasPermission', HasPermission)
+exports('GetPlayerMetadata', GetPlayerMetadata)
+exports('SetPlayerMetadata', SetPlayerMetadata)
 exports('CreateUseableItem', CreateUseableItem)
 exports('GetOfflinePlayer', GetOfflinePlayer)
 exports('GetEmployeesByJob', GetEmployeesByJob)
@@ -526,3 +650,26 @@ exports('RemoveAccountMoney', RemoveAccountMoney)
 exports('TransferAccountMoney', TransferAccountMoney)
 exports('GetDispatchName', GetDispatchName)
 exports('DispatchAlert', DispatchAlert)
+exports('GetKeyName', GetKeyName)
+exports('GiveKeys', GiveKeys)
+exports('RemoveKeys', RemoveKeys)
+exports('HasKeys', HasKeys)
+exports('GetKeys', GetKeys)
+exports('UnlockVehicle', UnlockVehicle)
+exports('SetVehicleLocked', SetVehicleLocked)
+exports('GetJailName', GetJailName)
+exports('JailPlayer', JailPlayer)
+exports('UnjailPlayer', UnjailPlayer)
+exports('GetJailTime', GetJailTime)
+exports('IsJailed', IsJailed)
+exports('GetJailedPlayers', GetJailedPlayers)
+exports('SeizeItems', SeizeItems)
+exports('RemoveSentence', RemoveSentence)
+exports('GetDrugsName', GetDrugsName)
+exports('HasUpgrade', HasUpgrade)
+exports('GetPurchasedUpgrades', GetPurchasedUpgrades)
+exports('GetUpgradeConfig', GetUpgradeConfig)
+exports('GetCategoryUpgrades', GetCategoryUpgrades)
+exports('IsUpgradeAvailable', IsUpgradeAvailable)
+exports('GetLabBonuses', GetLabBonuses)
+exports('GetAllLabBonuses', GetAllLabBonuses)

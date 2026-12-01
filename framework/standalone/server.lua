@@ -27,6 +27,25 @@ function impl.GetIdentifier(source)
     return nil
 end
 
+-- No saved player metadata without a framework: kept in memory for the session only.
+local sessionMetadata = {}
+
+function impl.GetMetadata(source, key)
+    local all = sessionMetadata[source] or {}
+    if key == nil then return all end
+    return all[key]
+end
+
+function impl.SetMetadata(source, key, value)
+    sessionMetadata[source] = sessionMetadata[source] or {}
+    sessionMetadata[source][key] = value
+    return true
+end
+
+AddEventHandler('playerDropped', function()
+    sessionMetadata[source] = nil
+end)
+
 -- No generic money system to hook into without a framework.
 function impl.AddMoney(source, amount, account) return false end
 function impl.RemoveMoney(source, amount, account) return false end

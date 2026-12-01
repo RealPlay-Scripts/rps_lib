@@ -9,6 +9,16 @@ lib.frameworks.qbox = lib.frameworks.qbox or {}
 
 local impl = lib.frameworks.qbox
 
+--- charinfo.gender: 0 / 1 (qbx_core), but also '0' / '1', 'male' / 'female', 'm' / 'f' from
+--- other creators. -> 'M' | 'F' | nil
+local function genderOf(value)
+    if value == nil then return nil end
+    local s = tostring(value):lower()
+    if s == '1' or s:sub(1, 1) == 'f' then return 'F' end
+    if s == '0' or s:sub(1, 1) == 'm' then return 'M' end
+    return nil
+end
+
 --- PlayerData.charinfo/job can still be unset for a moment right after
 --- connect, before qbx_core finishes loading this player's actual character
 --- data (a real race, not hypothetical — GetPlayerData() returning early
@@ -24,6 +34,8 @@ function impl.GetPlayerData(source)
         firstname = charinfo.firstname,
         lastname = charinfo.lastname,
         dob = charinfo.birthdate,   -- as stored by the framework (usually 'YYYY-MM-DD')
+        sex = genderOf(charinfo.gender),   -- 'M' | 'F' | nil
+        nationality = charinfo.nationality,
         job = px.PlayerData.job and {
             name = px.PlayerData.job.name,
             label = px.PlayerData.job.label,
@@ -72,6 +84,29 @@ function impl.Notify(source, message, notifyType)
     notifyType = notifyType or 'info'
     exports['qbx_core']:Notify(source, message, notifyType)
 end
+
+--- Player metadata (PlayerData.metadata, saved with the player).
+function impl.GetMetadata(source, key)
+    local px = exports['qbx_core']:GetPlayer(source)
+    if not px then return nil end
+    local all = px.PlayerData.metadata or {}
+    if key == nil then return all end
+    return all[key]
+end
+
+function impl.SetMetadata(source, key, value)
+    local px = exports['qbx_core']:GetPlayer(source)
+    if not px then return false end
+    exports['qbx_core']:SetMetadata(source, key, value)
+    return true
+end
+
+-- qbx_core still fires the QBCore-compatible loaded event.
+AddEventHandler('QBCore:Server:PlayerLoaded', function(player)
+    if lib.framework.name ~= 'qbox' then return end
+    local src = player and player.PlayerData and player.PlayerData.source
+    if src then TriggerEvent('rps_lib:server:playerLoaded', src) end
+end)
 
 function impl.GetIdentifier(source)
     local px = exports['qbx_core']:GetPlayer(source)

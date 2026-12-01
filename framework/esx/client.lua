@@ -17,7 +17,28 @@ end
 
 local impl = lib.frameworks.esx
 
+-- Consumers call GetPlayerData from per-frame loops; each uncached call pulls
+-- ESX's full PlayerData (inventory/loadout/accounts) across the resource
+-- boundary. Cache the normalized result, dropped on any ESX player-data
+-- change and refreshed at least once per second as a safety net.
+local CACHE_TTL = 1000
+local cached, cachedAt = nil, 0
+
+local function invalidate() cached = nil end
+for _, ev in ipairs({ 'esx:playerLoaded', 'esx:onPlayerLogout', 'esx:setJob', 'esx:setAccountMoney', 'esx:setPlayerData' }) do
+    RegisterNetEvent(ev, invalidate)
+end
+
+local buildPlayerData
+
 function impl.GetPlayerData()
+    local now = GetGameTimer()
+    if cached and now - cachedAt < CACHE_TTL then return cached end
+    cached, cachedAt = buildPlayerData(), now
+    return cached
+end
+
+buildPlayerData = function()
     local px = getObject().GetPlayerData()
     -- ESX doesn't expose separate first/last name fields on the client
     -- PlayerData object the way it does server-side (xPlayer.get('firstName')),

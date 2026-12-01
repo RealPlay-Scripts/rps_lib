@@ -302,3 +302,81 @@ function OpenBank(accountType)
 end
 
 exports('OpenBank', OpenBank)
+
+-- ─────────────────────────────────────────────
+-- Vehicle keys (delegates to lib.key.impl — see integrations/key/). Client-side
+-- convenience checks only — NOT authoritative, same caveat as HasItem above.
+-- ─────────────────────────────────────────────
+
+--- plateOrNetId: a plate (string) or a vehicle's network id (number).
+function HasKeys(plateOrNetId)
+    return lib.key.impl.HasKeys(plateOrNetId)
+end
+
+exports('HasKeys', HasKeys)
+
+--- Returns the local player's own key copies — shape varies by integration.
+function GetKeys()
+    return lib.key.impl.GetKeys()
+end
+
+exports('GetKeys', GetKeys)
+
+-- ─────────────────────────────────────────────
+-- Jail (delegates to lib.jail.impl — see integrations/jail/). Goes through
+-- the active integration's own CLIENT export, which enforces the calling
+-- (local) player's own permission check and caps — NOT the authoritative
+-- path, see server's JailPlayer/UnjailPlayer for that. No client
+-- UnjailPlayer; tk_jail's own client unjail export does nothing.
+-- ─────────────────────────────────────────────
+
+function JailPlayer(targetId, minutes, jailType, cellIndex, teleport, notes)
+    return lib.jail.impl.JailPlayer(targetId, minutes, jailType, cellIndex, teleport, notes)
+end
+
+exports('JailPlayer', JailPlayer)
+
+function SeizeItems(targetId)
+    return lib.jail.impl.SeizeItems(targetId)
+end
+
+exports('SeizeItems', SeizeItems)
+
+--- targetId (optional): defaults to the local player.
+function GetJailTime(targetId)
+    return lib.jail.impl.GetJailTime(targetId)
+end
+
+exports('GetJailTime', GetJailTime)
+
+-- ─────────────────────────────────────────────
+-- Drugs (delegates to lib.drug.impl — see integrations/drugs/)
+-- ─────────────────────────────────────────────
+
+--- Starts a minigame by name and blocks until it resolves. Returns true if
+--- completed successfully.
+function StartMinigame(name)
+    return lib.drug.impl.StartMinigame(name)
+end
+
+exports('StartMinigame', StartMinigame)
+
+--- Starts a minigame by name and delivers the result to `callback(success)`
+--- instead of blocking.
+function StartMinigameAsync(name, callback)
+    lib.drug.impl.StartMinigameAsync(name, callback)
+end
+
+exports('StartMinigameAsync', StartMinigameAsync)
+
+function IsMinigameActive(name)
+    return lib.drug.impl.IsMinigameActive(name)
+end
+
+exports('IsMinigameActive', IsMinigameActive)
+
+function CancelMinigame(name)
+    return lib.drug.impl.CancelMinigame(name)
+end
+
+exports('CancelMinigame', CancelMinigame)

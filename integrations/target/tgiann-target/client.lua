@@ -32,7 +32,14 @@ function impl.AddBoxZone(name, coords, length, width, heading, options, distance
     return name
 end
 
+--- Client-only (non-networked) entities, e.g. shop peds spawned with
+--- CreatePed(..., false, ...), have no network id — those go through
+--- addLocalEntity instead.
 function impl.AddEntityTarget(entity, options, distance)
+    if not NetworkGetEntityIsNetworked(entity) then
+        exports['tgiann-target']:addLocalEntity(entity, options)
+        return
+    end
     exports['tgiann-target']:addEntity(NetworkGetNetworkIdFromEntity(entity), options)
 end
 
@@ -49,14 +56,16 @@ end
 --- one. Options added without a name can't be individually targeted this
 --- way; pass no `options` at all to remove everything on the entity instead.
 function impl.RemoveEntityTarget(entity, options)
-    local netId = NetworkGetNetworkIdFromEntity(entity)
+    local isLocal = not NetworkGetEntityIsNetworked(entity)
+    local id = isLocal and entity or NetworkGetNetworkIdFromEntity(entity)
+    local remove = isLocal and 'removeLocalEntity' or 'removeEntity'
     if not options then
-        exports['tgiann-target']:removeEntity(netId)
+        exports['tgiann-target'][remove](exports['tgiann-target'], id)
         return
     end
     local optionNames = {}
     for _, opt in ipairs(options) do
         if opt.name then optionNames[#optionNames + 1] = opt.name end
     end
-    exports['tgiann-target']:removeEntity(netId, optionNames)
+    exports['tgiann-target'][remove](exports['tgiann-target'], id, optionNames)
 end

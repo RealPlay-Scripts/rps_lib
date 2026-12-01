@@ -17,6 +17,13 @@ end
 
 local impl = lib.frameworks.esx
 
+--- esx_identity stores sex as 'm'/'f' (some forks 'male'/'female').
+local function esxSex(px)
+    local sex = px.get and px.get('sex')
+    if not sex or sex == '' then return nil end
+    return tostring(sex):lower():sub(1, 1) == 'f' and 'F' or 'M'
+end
+
 function impl.GetPlayerData(source)
     local px = getObject().GetPlayerFromId(source)
     if not px then return nil end
@@ -27,6 +34,9 @@ function impl.GetPlayerData(source)
         firstname = px.get and (px.get('firstName') or px.get('firstname')) or nil,
         lastname = px.get and (px.get('lastName') or px.get('lastname')) or nil,
         dob = px.get and (px.get('dateofbirth') or px.get('dob')) or nil,   -- as stored by esx_identity (often 'DD/MM/YYYY')
+        sex = esxSex(px),   -- 'M' | 'F' | nil
+        height = px.get and px.get('height') or nil,
+        nationality = nil,   -- esx_identity has no nationality
         job = px.job and {
             name = px.job.name,
             label = px.job.label,
@@ -94,6 +104,29 @@ end
 function impl.Notify(source, message, notifyType)
     TriggerClientEvent('esx:showNotification', source, message)
 end
+
+--- Player metadata (ESX Legacy 1.9+ xPlayer.getMeta/setMeta, saved with the
+--- player). getMeta() without an index is used so a missing key never trips
+--- ESX's Config.EnableDebug error.
+function impl.GetMetadata(source, key)
+    local px = getObject().GetPlayerFromId(source)
+    if not px or type(px.getMeta) ~= 'function' then return nil end
+    local all = px.getMeta() or {}
+    if key == nil then return all end
+    return all[key]
+end
+
+function impl.SetMetadata(source, key, value)
+    local px = getObject().GetPlayerFromId(source)
+    if not px or type(px.setMeta) ~= 'function' or value == nil then return false end
+    px.setMeta(key, value)
+    return true
+end
+
+AddEventHandler('esx:playerLoaded', function(playerId)
+    if lib.framework.name ~= 'esx' then return end
+    TriggerEvent('rps_lib:server:playerLoaded', tonumber(playerId))
+end)
 
 function impl.GetIdentifier(source)
     local px = getObject().GetPlayerFromId(source)
