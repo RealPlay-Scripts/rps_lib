@@ -55,13 +55,13 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `GetFrameworkName` | `() -> 'esx'\|'qb'\|'qbox'\|'standalone'` | |
 | `GetGarageName` | `() -> 'qb-garage'\|'qbox-garage'\|'esx-garage'\|'none'` | |
 | `GetProgressBarName` | `() -> 'ox_lib'\|'none'` | |
-| `GetAmbulanceJobName` | `() -> 'esx_ambulancejob'\|'qb-ambulancejob'\|'qbx_ambulancejob'\|'none'` | |
+| `GetAmbulanceJobName` | `() -> 'ak47_ambulancejob'\|'esx_ambulancejob'\|'qb-ambulancejob'\|'qbx_ambulancejob'\|'none'` | |
 | `GetNotificationModuleName` | `() -> 'ox_lib'\|'codem'\|'none'` | |
-| `GetInventoryName` | `() -> 'ox_inventory'\|'tgiann-inventory'\|'qb-inventory'\|'ps-inventory'\|'lj-inventory'\|'none'` | |
+| `GetInventoryName` | `() -> 'ox_inventory'\|'tgiann-inventory'\|'ak47_inventory'\|'qb-inventory'\|'ps-inventory'\|'lj-inventory'\|'none'` | |
 | `GetPhoneName` | `() -> 'lb_phone'\|'qb_phone'\|'none'` | See §6g |
 | `GetBankName` | `() -> 'qb-banking'\|'renewed-banking'\|'qbox'\|'none'` | See §6h |
 | `GetDispatchName` | `() -> 'qb'\|'qbx'\|'esx'\|'ox'\|'ps'\|'tk'\|'none'` | See §6i |
-| `GetKeyName` | `() -> 'jg'\|'qbx'\|'qb'\|'none'` | See §6j |
+| `GetKeyName` | `() -> 'ak47'\|'jg'\|'qbx'\|'qb'\|'none'` | See §6j |
 | `GetJailName` | `() -> 'tk'\|'none'` | See §6k |
 | `GetDrugsName` | `() -> 'rcore'\|'none'` | See §6l |
 | `GetJobs` | `() -> table` | Framework's shared job table, passthrough (not normalized) |
@@ -286,7 +286,9 @@ For the common case of a text label that should just always be visible near a fi
 
 ## 6b. Ambulance job (dead/downed state + revive)
 
-`IsPlayerDead`/`RevivePlayer` bridge to whichever ambulance/EMS job is detected (`esx_ambulancejob`, `qb-ambulancejob`, `qbx_ambulancejob`, or the native-ped-death `none` fallback). The `esx_ambulancejob` integration was verified against an installed copy (`isDead` statebag, `esx_ambulancejob:revive` event); `qb-ambulancejob`/`qbx_ambulancejob` are **best-effort against the common convention, not verified against an installed copy** — same spirit as the garage module's DB-schema assumptions. Check `integrations/ambulancejob/<name>/*.lua` and verify against your installed job if death/revive behaves unexpectedly.
+`IsPlayerDead`/`RevivePlayer` bridge to whichever ambulance/EMS job is detected (`ak47_ambulancejob`, `esx_ambulancejob`, `qb-ambulancejob`, `qbx_ambulancejob`, or the native-ped-death `none` fallback). The `esx_ambulancejob` integration was verified against an installed copy (`isDead` statebag, `esx_ambulancejob:revive` event); `qb-ambulancejob`/`qbx_ambulancejob` are **best-effort against the common convention, not verified against an installed copy** — same spirit as the garage module's DB-schema assumptions. Check `integrations/ambulancejob/<name>/*.lua` and verify against your installed job if death/revive behaves unexpectedly.
+
+`ak47_ambulancejob` is signature-confirmed against its real docs, but with one real gap: it documents **no server-side** death/down check at all (`IsPlayerDown`/`IsPlayerDead` are client-only exports). Server `IsPlayerDead(source)` under this integration is reactive, not a live query — it listens for `ak47_ambulancejob:onPlayerDown`/`onPlayerDeath`/`onPlayerRevive` triggers and tracks state from those, so it only reflects a player's status from the moment this resource started observing those events onward (a player already down/dead beforehand won't show as such until the next relevant trigger fires for them).
 
 ```lua
 -- Client: gate an action on the player being alive
@@ -329,7 +331,9 @@ Only `title`/`description`/`type` survive the `codem`/`none` fallbacks (folded i
 
 ## 6d. Inventory
 
-`HasItem`/`GetItemCount`/`AddItem`/`RemoveItem` bridge to whichever inventory is detected (`ox_inventory`, `tgiann-inventory`, `qb-inventory`, `ps-inventory`, `lj-inventory`, or `none`). `ox_inventory` and `tgiann-inventory` both have real, complete server exports for everything this module needs (including actual `CanCarryItem`/`ClearInventory` support). The three QBCore-family integrations are genuinely identical under the hood — none of them replace QBCore's own `Player.Functions` item API, they only change the UI/stash layer, so `rps_lib` calls the exact same `Player.Functions.AddItem`/`RemoveItem`/`GetItemByName` regardless of which one is actually installed.
+`HasItem`/`GetItemCount`/`AddItem`/`RemoveItem` bridge to whichever inventory is detected (`ox_inventory`, `tgiann-inventory`, `ak47_inventory`, `qb-inventory`, `ps-inventory`, `lj-inventory`, or `none`). `ox_inventory`, `tgiann-inventory` and `ak47_inventory` all have real, complete server exports for everything this module needs (including actual `CanCarryItem`/`ClearInventory`/stash support). The three QBCore-family integrations are genuinely identical under the hood — none of them replace QBCore's own `Player.Functions` item API, they only change the UI/stash layer, so `rps_lib` calls the exact same `Player.Functions.AddItem`/`RemoveItem`/`GetItemByName` regardless of which one is actually installed.
+
+`ak47_inventory` caveats: its own docs never define the field names inside the raw item tables `GetInventory`/`GetSlot` return (only the recurring, undefined phrase "item data table") — `rps_lib` normalizes defensively across the field names every other integration here uses (`name`, `count`/`amount`, `metadata`/`info`, `slot`), not a confirmed shape. `ClearInventory`'s `keep` parameter has no effect under it — its own `ClearInventory` always wipes everything. No pre-move hook is documented on its exports pages, so `RegisterSwapHook`/`RemoveHook` simply aren't available under it (calling them returns `nil`/does nothing, the same as any integration lacking hook support).
 
 **Client-side `HasItem`/`GetItemCount` are not authoritative** — a client can freely lie about its own state, so only use them for UI gating (show/hide a prompt, grey out a button). Always re-verify with the server-side versions before actually granting anything:
 
@@ -360,16 +364,16 @@ for _, item in ipairs(exports.rps_lib:GetInventory(source)) do
 end
 
 -- Check capacity before an item-giving flow bothers doing anything else
--- (only meaningful on ox_inventory/tgiann-inventory — always true on the
--- QBCore-family integrations, so treat a `false` here as UX specific to
--- those two, not something to depend on for QBCore setups)
+-- (only meaningful on ox_inventory/tgiann-inventory/ak47_inventory — always
+-- true on the QBCore-family integrations, so treat a `false` here as UX
+-- specific to those three, not something to depend on for QBCore setups)
 if exports.rps_lib:CanCarryItem(source, 'heavy_crate', 1) then
     exports.rps_lib:AddItem(source, 'heavy_crate', 1)
 end
 
 -- Wipe a player's inventory on death, keeping their ID card
--- (ox_inventory/tgiann-inventory only — this still clears everything on
--- the QBCore-family integrations)
+-- (ox_inventory/tgiann-inventory only — ak47_inventory and the QBCore-family
+-- integrations still clear everything regardless of `keep`)
 exports.rps_lib:ClearInventory(source, { 'id_card' })
 ```
 
@@ -507,7 +511,7 @@ exports.rps_lib:DispatchAlert({
 
 ## 6j. Vehicle keys
 
-`jg` (jg-vehiclekeys), `qbx` (qbx_vehiclekeys), `qb` (qb-vehiclekeys), `none`.
+`ak47` (ak47_vehiclekeys), `jg` (jg-vehiclekeys), `qbx` (qbx_vehiclekeys), `qb` (qb-vehiclekeys), `none`.
 
 ```lua
 -- Server
@@ -520,10 +524,11 @@ exports.rps_lib:SetVehicleLocked(vehicleServerEntity, true)
 local keyed = exports.rps_lib:HasKeys(plate)
 ```
 
-`plateOrNetId` (on `HasKeys`) accepts either a plate (string) or a vehicle's network id (number) on `jg`/`qbx`; `qb` (qb-vehiclekeys) only accepts a plate. `SetVehicleLocked`'s `vehicle` is a server-side entity id, not a plate, on every integration.
+`plateOrNetId` (on `HasKeys`) accepts either a plate (string) or a vehicle's network id (number) on `ak47`/`jg`/`qbx`; `qb` (qb-vehiclekeys) only accepts a plate. `SetVehicleLocked`'s `vehicle` is a server-side entity id, not a plate, on every integration.
 
 **Per-integration differences:**
 - **`jg`** — the fullest API; `GetKeys` returns jg-vehiclekeys' own array of key tables as-is (`keyId`, `vehicleId`, `plate`, `model`, `valid`, `expiresAt`, ...) — always check each entry's `valid` field.
+- **`ak47`** (ak47_vehiclekeys) addresses everything by plate only (no model, no native network-id support — a net id passed to `HasKeys` is resolved to a plate via a currently-spawned vehicle first). `GiveKeys`/`RemoveKeys` use its *virtual* key functions, not its physical-item ones, so no inventory item is involved. No server-side lock/unlock export and no "list this player's keys" export exist at all, so `UnlockVehicle`/`SetVehicleLocked` call `SetVehicleDoorsLocked` directly (same as `qb`/`qbx` below) and `GetKeys` always returns `{}`.
 - **`qbx`** (qbx_vehiclekeys — **not** qbx_core, which has no vehicle-key exports at all) and **`qb`** (qb-vehiclekeys) both lack a "list this player's keys" API, so `GetKeys` always returns `{}` under either. Neither exposes a plate-based unlock/lock export either, so `UnlockVehicle`/`SetVehicleLocked` call `SetVehicleDoorsLocked` directly for both rather than going through the third-party resource. `qbx_vehiclekeys` addresses vehicles by live entity, so a plate is resolved to a currently-spawned vehicle first — this only works for vehicles that are actually spawned/networked right now, the same limitation every entity-based key system here has.
 - **`qb`** has no confirmed client-side export of its own, so `HasKeys`/`GetKeys` are no-ops (`false`/`{}`) on the client specifically for this integration.
 

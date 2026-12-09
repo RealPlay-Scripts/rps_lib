@@ -25,3 +25,12 @@ function impl.OpenStash(id, slots, maxWeight)
     exports['tgiann-inventory']:OpenInventory('stash', id, { maxweight = maxWeight, slots = slots })
     return true
 end
+
+--- Shows item metadata values in that item's tooltip: fields = { metadataKey = "Label" }.
+--- tgiann's documented client export DisplayItemMetadata(itemName, table<key, label>), which
+--- waits for its UI itself (same as /invadmin > Item info, without editing data/metadata.json).
+function impl.DisplayItemMetadata(item, fields)
+    local ok, err = pcall(function() exports['tgiann-inventory']:DisplayItemMetadata(item, fields) end)
+    if not ok then lib.print(('tgiann-inventory DisplayItemMetadata("%s") errored: %s'):format(item, tostring(err))) end
+    return ok
+end

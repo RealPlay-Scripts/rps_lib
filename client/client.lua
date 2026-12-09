@@ -211,6 +211,29 @@ end
 
 exports('OpenStash', OpenStash)
 
+--- Shows item metadata values in an item's tooltip: fields = { metadataKey = "Label", ... }.
+--- Only tgiann-inventory has this (other inventories return false). Safe to call at resource
+--- start: calls made before inventory detection finishes are queued and run once it has.
+local pendingDisplay = {}
+
+function DisplayItemMetadata(item, fields)
+    if not lib.inventory.ready then
+        pendingDisplay[#pendingDisplay + 1] = { item, fields }
+        return true
+    end
+    local fn = lib.inventory.impl and lib.inventory.impl.DisplayItemMetadata
+    if not fn then return false end
+    return fn(item, fields)
+end
+
+CreateThread(function()
+    while not lib.inventory.ready do Wait(100) end
+    for _, entry in ipairs(pendingDisplay) do DisplayItemMetadata(entry[1], entry[2]) end
+    pendingDisplay = {}
+end)
+
+exports('DisplayItemMetadata', DisplayItemMetadata)
+
 -- ─────────────────────────────────────────────
 -- Target / third-eye (delegates to lib.target.impl — see integrations/target/)
 -- ─────────────────────────────────────────────

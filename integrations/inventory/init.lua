@@ -12,6 +12,7 @@
         Config.Inventory = 'auto'             -- auto-detect, else none (default)
         Config.Inventory = 'ox_inventory'     -- force integrations/inventory/ox_inventory
         Config.Inventory = 'tgiann-inventory' -- force integrations/inventory/tgiann-inventory
+        Config.Inventory = 'ak47_inventory'   -- force integrations/inventory/ak47_inventory
         Config.Inventory = 'qb-inventory'     -- force integrations/inventory/qb-inventory
         Config.Inventory = 'ps-inventory'     -- force integrations/inventory/ps-inventory
         Config.Inventory = 'lj-inventory'     -- force integrations/inventory/lj-inventory
@@ -29,6 +30,7 @@ lib.inventory = {
 local INVENTORY_LABELS = {
     ox_inventory = 'ox_inventory',
     ['tgiann-inventory'] = 'tgiann-inventory',
+    ak47_inventory = 'ak47_inventory',
     ['qb-inventory'] = 'qb-inventory',
     ['ps-inventory'] = 'ps-inventory (Project Sloth)',
     ['lj-inventory'] = 'lj-inventory',
@@ -37,10 +39,10 @@ local INVENTORY_LABELS = {
 
 -- Checked in this order when Config.Inventory is 'auto'. Only one of these
 -- is ever realistically installed at once, so the order mostly just needs
--- to be deterministic — ox_inventory and tgiann-inventory listed first
--- since they're the two that work across every framework this library
--- supports (and have the most complete export sets).
-local INVENTORY_RESOURCES = { 'ox_inventory', 'tgiann-inventory', 'qb-inventory', 'ps-inventory', 'lj-inventory' }
+-- to be deterministic — ox_inventory, tgiann-inventory and ak47_inventory
+-- listed first since they're the multi-framework ones (work across every
+-- framework this library supports) and have the most complete export sets.
+local INVENTORY_RESOURCES = { 'ox_inventory', 'tgiann-inventory', 'ak47_inventory', 'qb-inventory', 'ps-inventory', 'lj-inventory' }
 
 local function printBanner()
     local resourceName = GetCurrentResourceName()
@@ -90,7 +92,7 @@ CreateThread(function()
 end)
 
 --- Returns the selected inventory integration name:
---- 'ox_inventory' | 'qb-inventory' | 'ps-inventory' | 'lj-inventory' | 'none'
+--- 'ox_inventory' | 'tgiann-inventory' | 'ak47_inventory' | 'qb-inventory' | 'ps-inventory' | 'lj-inventory' | 'none'
 function GetInventoryName()
     return lib.inventory.name
 end

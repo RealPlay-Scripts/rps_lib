@@ -2,6 +2,59 @@
 
 All notable changes to `rps_lib` are documented here.
 
+## v3.2.9 — item tooltip metadata
+
+### Added
+
+- **`DisplayItemMetadata(item, fields)`** (client) — shows item metadata values in that item's tooltip, `fields = { metadataKey = "Label", ... }`. Implemented for `tgiann-inventory` via its documented client export `DisplayItemMetadata(itemName, table<key, label>)` (same as its `/invadmin` > Item info, without editing `data/metadata.json`); returns `false` on inventories without tooltip metadata. Safe to call at resource start: calls made before inventory detection finishes are queued and run once it has.
+
+### Changed
+
+- `tgiann-inventory` metadata warnings no longer only say "set `hasMetadata = true` in items.lua": current tgiann versions (`/invadmin`, `data/items.json`) keep metadata on every item, so the message now points at the item missing from `/invadmin` first and mentions `hasMetadata` for older `items/items.lua` versions.
+
+## v3.2.8 — tgiann-inventory verified against real docs
+
+### Changed
+
+- Audited every `tgiann-inventory` export this module calls (player + stash operations, metadata, swap hook) against its real documentation (`tgiann.gitbook.io/tgiann/scripts/tgiann-inventory`) — all signatures and shapes already matched, including the swap hook's `fromSlot` (full item-data table) vs `toSlot` (plain destination-cell number), and the camelCase `maxWeight` (server) vs lowercase `maxweight` (client) split. No functional changes — only removed the stale "not verified against an installed copy" comment on the stash section.
+
+## v3.2.7 — ak47_vehiclekeys support
+
+### Added
+
+- **`ak47_vehiclekeys` vehicle-key integration** (multi-framework, same author as ak47_inventory/ak47_ambulancejob), alongside jg-vehiclekeys/qbx_vehiclekeys/qb-vehiclekeys. `Config.Key` now also accepts `'ak47'`; `'auto'` checks for it first (same priority as the other multi-framework providers). Signatures confirmed against its real documented API (`docs.menanak47.com/multi-framework/ak47_vehiclekeys/exports/{client,server}`).
+- `GiveKeys`/`RemoveKeys` use ak47_vehiclekeys' **virtual** key functions (`GiveVirtualKey`/`RemoveVirtualKey`), not its physical-item ones (`GiveKey`/`RemoveKey`) — the physical variant hands over an actual key item, which this interface has no item/slot concept for. Neither virtual function documents a return value, so both are fire-and-forget. `HasKeys` (client and server) uses its documented `HasKey(plate)` export, a plain boolean.
+- ak47_vehiclekeys addresses everything by **plate only** — no model parameter, no network-id variant. `model` is accepted on `GiveKeys`/`RemoveKeys`/`UnlockVehicle` for signature parity with the other providers but unused; `HasKeys`' `plateOrNetId` resolves a network id to a plate via a currently-spawned vehicle first (same resolve-to-entity pattern already used for qbx_vehiclekeys).
+- No server-side lock/unlock export exists at all for this resource (`ToggleLock`/`LockVehicle`/`UnlockVehicle` are client-only) — `UnlockVehicle`/`SetVehicleLocked` fall back to the `SetVehicleDoorsLocked` native directly, same approach already used for qb-/qbx_vehiclekeys where no server-side lock export exists either. No "list this player's keys" export exists either — `GetKeys` is always `{}`.
+
+## v3.2.6 — ak47_ambulancejob false-negative fix
+
+### Fixed
+
+- Client `IsPlayerDead()` under `ak47_ambulancejob` was reporting `false` for a player confirmed incapacitated in-game (reproduced live: ak47_ambulancejob's own INCAPACITATED screen was showing, yet the check still said not dead). The docs state `IsPlayerDown(id)`/`IsPlayerDead(id)`'s `id` is optional and defaults to the local player — that default wasn't reliable against the installed copy. Now passes `GetPlayerServerId(PlayerId())` explicitly instead of omitting it, and wraps each export call in `pcall` (failing safe to "not dead" plus a one-time console warning, rather than silently erroring out) in case the export throws for any other reason.
+
+## v3.2.5 — ak47_ambulancejob support
+
+### Added
+
+- **`ak47_ambulancejob` ambulance/EMS job integration** (multi-framework, same author as ak47_inventory), alongside esx_ambulancejob/qb-ambulancejob/qbx_ambulancejob. `Config.Ambulance` now also accepts `'ak47_ambulancejob'`; `'auto'` checks for it first (via `GetResourceState`, same priority approach as the multi-framework inventories) before falling back to the framework-based pick for esx/qb/qbox. Signatures confirmed against its real documented API (`docs.menanak47.com/multi-framework/ak47_ambulancejob/{triggers,exports}`).
+- Client `IsPlayerDead()` uses ak47_ambulancejob's own documented exports — `IsPlayerDown()` (incapacitated, not yet dead) and `IsPlayerDead()` (fully dead/bled out), both checked for parity with qb-ambulancejob's isdead/inlaststand distinction. `RevivePlayer()` fires its documented `ak47_ambulancejob:revive` client event.
+- Server `IsPlayerDead(source)` has no documented equivalent — ak47_ambulancejob exposes no server-side death/down export or statebag at all (`IsPlayerDown`/`IsPlayerDead` are client-only exports, which can't be called from server code in FiveM regardless). Rather than guess a query that doesn't exist, this listens for the resource's own documented triggers (`ak47_ambulancejob:onPlayerDown`/`onPlayerDeath`/`onPlayerRevive`, fired via `TriggerServerEvent` so the player's `source` is available implicitly) and tracks state itself — best-effort: a player already dead/down before this resource started tracking won't be reflected until the next relevant trigger fires for them. Server `RevivePlayer(source)` tells that client to self-revive via `TriggerClientEvent('ak47_ambulancejob:revive', source)`, the same technique the esx/qb providers use for their own revive events.
+
+## v3.2.4 — ak47_inventory registry key fix
+
+### Fixed
+
+- **`ak47_inventory` was never actually wired up.** Its `client.lua`/`server.lua` registered themselves under `lib.inventories.ak47`, but `integrations/inventory/init.lua` looks providers up by the full resource name (`lib.inventories[lib.inventory.name]`, where `lib.inventory.name` is `'ak47_inventory'`) — every other provider (`ox_inventory`, `tgiann-inventory`, `qb-inventory`, `ps-inventory`, `lj-inventory`) registers under that full name, so this one silently missed the lookup and fell back to the `none` no-op provider. The console banner still printed `Inventory : ak47_inventory` (that label comes from `lib.inventory.name`, set independently of the registry lookup), masking the fact that every actual call — `HasItem`, `AddItem`, `GetInventory`, stash functions, all of it — was hitting no-ops instead of `ak47_inventory`. Fixed by registering under `lib.inventories.ak47_inventory` to match.
+
+## v3.2.3 — ak47_inventory support
+
+### Added
+
+- **`ak47_inventory` inventory integration** (multi-framework), alongside ox_inventory/tgiann-inventory/qb-inventory/ps-inventory/lj-inventory. Supports the full inventory interface — `HasItem`/`GetItemCount`/`AddItem`/`RemoveItem`, `GetInventory`/`GetSlot`/`SetItemMetadata`/`RemoveItemFromSlot`, `ClearInventory`, `CanCarryItem`, `GetItemDefinition`/`GetItemCatalog`, and stash contents (`RegisterStash`/`OpenStash`/`GetStashItems`/`GetStashSlot`/`AddStashItem`/`RemoveStashItem`/`SetStashItemMetadata`/`ForceOpenStash`). `Config.Inventory` now also accepts `'ak47_inventory'`, checked in `'auto'` alongside the other multi-framework inventories. Signatures confirmed against its real documented client/server API (`docs.menanak47.com/multi-framework/ak47_inventory/exports/{client,server}`).
+- No `RegisterSwapHook`/`RemoveHook` under this integration — no pre-move/swap hook is documented anywhere on ak47_inventory's exports pages, so rather than fake one, those two are left undefined; the shared dispatch layer already treats a missing hook function as "unsupported" and returns a safe fallback. `ClearInventory`'s `keep` parameter is also unsupported here — ak47_inventory's own `ClearInventory` always wipes everything. Field names inside the raw item tables `GetInventory`/`GetSlot` return are never documented by ak47_inventory itself (only the phrase "item data table", never defined) — normalized defensively across the field names every other inventory integration in this library already uses, flagged clearly in the code as best-effort rather than confirmed.
+- Fixed `fxmanifest.lua`'s `server_exports` metadata list, which was missing several functions that were already correctly registered via real `exports()` calls in `server/server.lua` (`GetSlot`, `SetItemMetadata`, `RemoveItemFromSlot`, `IsInventoryReady`, `HasStashSupport`, `GetStashItems`, `GetStashSlot`, `AddStashItem`, `RemoveStashItem`, `SetStashItemMetadata`, `ForceOpenStash`, `RegisterSwapHook`, `RemoveHook`) — a documentation gap only, not a functional bug (that list is informational metadata, not what actually registers an export).
+
 ## v3.2.2 — inventory upgrades, vehicle keys, jail, drugs modules, drug use tracking
 
 ### Added

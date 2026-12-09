@@ -24,7 +24,7 @@ local impl = lib.inventories['tgiann-inventory']
 local function safeCall(label, fn)
     local ok, result = pcall(fn)
     if not ok then
-        lib.print(('tgiann-inventory export "%s" errored (likely an item missing from its items.lua): %s'):format(label, tostring(result)))
+        lib.print(('tgiann-inventory export "%s" errored (likely an item missing from /invadmin > Items or items.lua): %s'):format(label, tostring(result)))
         return nil
     end
     return result
@@ -83,9 +83,11 @@ end
 local warnedNoMetadata = {}
 
 --- Documented UpdateItemMetadata(src, item, slot, info): replaces the info of
---- the item in that slot (only if the name matches). Re-reads afterwards — with
---- tgiann's config.checkItemHasMetadata on, items without `hasMetadata = true`
---- in its items.lua silently keep their old data, so that's reported loudly.
+--- the item in that slot (only if the name matches). Re-reads afterwards and
+--- reports loudly if the data didn't stick: on older tgiann versions
+--- (items/items.lua) config.checkItemHasMetadata drops data on items without
+--- `hasMetadata = true`; current versions (/invadmin, data/items.json) keep it on
+--- every item, so a failure there means the item name doesn't match.
 function impl.SetItemMetadata(source, slot, metadata)
     local s = impl.GetSlot(source, slot)
     if not s then return false end
@@ -100,7 +102,8 @@ function impl.SetItemMetadata(source, slot, metadata)
         if type(v) ~= 'table' and (not after or after.metadata[k] ~= v) then
             if not warnedNoMetadata[s.name] then
                 warnedNoMetadata[s.name] = true
-                print(('^3[rps_lib] tgiann-inventory did not save metadata on "%s" - set hasMetadata = true for it in tgiann-inventory items.lua^7'):format(s.name))
+                print(('^3[rps_lib] tgiann-inventory did not save metadata on "%s" - check the item exists in /invadmin > Items '
+                    .. '(older versions with items/items.lua: set hasMetadata = true on it)^7'):format(s.name))
             end
             return false
         end
@@ -150,7 +153,11 @@ end
 -- GetSecondaryInventoryItems(invType, id), Add/RemoveItemFromSecondInventory
 -- (invType, id, item, amount, slot?, metadata?), GetSlot / SetMetadata(inv, slot, ...)
 -- (inv = stash name), ForceOpenInventory(src, invType, invId, invData?),
--- RegisterHook('swapItems', cb, options). Not verified against an installed copy.
+-- RegisterHook('swapItems', cb, options). Confirmed against tgiann's real docs
+-- (https://tgiann.gitbook.io/tgiann/scripts/tgiann-inventory/exports/server,
+-- .../hooks) — every signature/shape here matches, including the swap hook's
+-- payload: fromSlot is the full item-data table being moved (handled below),
+-- toSlot is a plain number (the destination cell), not another item table.
 -- ─────────────────────────────────────────────
 
 impl.HasStashSupport = true

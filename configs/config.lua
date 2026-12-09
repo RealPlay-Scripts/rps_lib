@@ -30,11 +30,13 @@ Config.Garage = 'auto'
 Config.ProgressBar = 'auto'
 
 --- Which ambulance/EMS job integration to use.
----   'auto'             - pick automatically based on the detected framework (recommended)
----   'esx_ambulancejob' - force integrations/ambulancejob/esx_ambulancejob
----   'qb-ambulancejob'  - force integrations/ambulancejob/qb-ambulancejob
----   'qbx_ambulancejob' - force integrations/ambulancejob/qbx_ambulancejob
----   'none'             - no ambulance job integration
+---   'auto'               - pick automatically — checks for ak47_ambulancejob
+---                          first, else based on the detected framework (recommended)
+---   'ak47_ambulancejob'  - force integrations/ambulancejob/ak47_ambulancejob
+---   'esx_ambulancejob'   - force integrations/ambulancejob/esx_ambulancejob
+---   'qb-ambulancejob'    - force integrations/ambulancejob/qb-ambulancejob
+---   'qbx_ambulancejob'   - force integrations/ambulancejob/qbx_ambulancejob
+---   'none'               - no ambulance job integration
 Config.Ambulance = 'auto'
 
 --- Which rich-notification integration to use (separate from the plain,
@@ -46,9 +48,10 @@ Config.Ambulance = 'auto'
 Config.Notifications = 'auto'
 
 --- Which inventory integration to use.
----   'auto'             - auto-detect ox_inventory, tgiann-inventory, qb-inventory, ps-inventory, lj-inventory, else none (recommended)
+---   'auto'             - auto-detect ox_inventory, tgiann-inventory, ak47_inventory, qb-inventory, ps-inventory, lj-inventory, else none (recommended)
 ---   'ox_inventory'     - force integrations/inventory/ox_inventory
 ---   'tgiann-inventory' - force integrations/inventory/tgiann-inventory
+---   'ak47_inventory'   - force integrations/inventory/ak47_inventory
 ---   'qb-inventory'     - force integrations/inventory/qb-inventory
 ---   'ps-inventory'     - force integrations/inventory/ps-inventory (Project Sloth)
 ---   'lj-inventory'     - force integrations/inventory/lj-inventory
@@ -93,7 +96,8 @@ Config.Bank = 'auto'
 Config.Dispatch = 'auto'
 
 --- Which vehicle-key integration to use.
----   'auto' - auto-detect jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (recommended)
+---   'auto' - auto-detect ak47_vehiclekeys, jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (recommended)
+---   'ak47' - force integrations/key/ak47 (ak47_vehiclekeys — multi-framework)
 ---   'jg'   - force integrations/key/jg  (jg-vehiclekeys)
 ---   'qbx'  - force integrations/key/qbx (qbx_vehiclekeys — Qbox's own, NOT qbx_core)
 ---   'qb'   - force integrations/key/qb  (qb-vehiclekeys — QBCore community resource)

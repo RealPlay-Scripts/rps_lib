@@ -5,7 +5,8 @@
     installed at once.
 
     Controlled by Config.Key in config.lua:
-        Config.Key = 'auto' -- auto-detect jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (default)
+        Config.Key = 'auto' -- auto-detect ak47_vehiclekeys, jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (default)
+        Config.Key = 'ak47' -- force integrations/key/ak47 (ak47_vehiclekeys, multi-framework)
         Config.Key = 'jg'   -- force integrations/key/jg  (jg-vehiclekeys)
         Config.Key = 'qbx'  -- force integrations/key/qbx (qbx_vehiclekeys, Qbox's own — NOT qbx_core, which has no key exports)
         Config.Key = 'qb'   -- force integrations/key/qb  (qb-vehiclekeys, QBCore community resource)
@@ -21,6 +22,7 @@ lib.key = {
 }
 
 local KEY_LABELS = {
+    ak47 = 'ak47_vehiclekeys',
     jg = 'jg-vehiclekeys',
     qbx = 'qbx_vehiclekeys (Qbox)',
     qb = 'qb-vehiclekeys (QBCore)',
@@ -30,8 +32,12 @@ local KEY_LABELS = {
 -- Checked in this order when Config.Key is 'auto'. Only one of these is
 -- realistically installed at once; the resource names themselves differ
 -- from this integration's own short key/folder spelling
--- ('jg-vehiclekeys'/'qbx_vehiclekeys'/'qb-vehiclekeys' vs 'jg'/'qbx'/'qb').
+-- ('ak47_vehiclekeys'/'jg-vehiclekeys'/'qbx_vehiclekeys'/'qb-vehiclekeys' vs
+-- 'ak47'/'jg'/'qbx'/'qb'). ak47_vehiclekeys is checked first since it's
+-- multi-framework (works on any framework), same priority ak47_inventory
+-- gets in the inventory module.
 local KEY_RESOURCES = {
+    { key = 'ak47', resourceName = 'ak47_vehiclekeys' },
     { key = 'jg',  resourceName = 'jg-vehiclekeys' },
     { key = 'qbx', resourceName = 'qbx_vehiclekeys' },
     { key = 'qb',  resourceName = 'qb-vehiclekeys' }
@@ -58,7 +64,7 @@ local function detect()
             if forced == candidate.resourceName then forced = candidate.key end
         end
         if not lib.keys[forced] then
-            print(('^1[rps_lib] Config.Key = "%s" is not a known integration (jg, qbx, qb, none) - vehicle keys disabled^7'):format(forced))
+            print(('^1[rps_lib] Config.Key = "%s" is not a known integration (ak47, jg, qbx, qb, none) - vehicle keys disabled^7'):format(forced))
         end
         lib.key.name = forced
     else
@@ -91,7 +97,7 @@ CreateThread(function()
     detect()
 end)
 
---- Returns the selected vehicle-key integration name: 'jg' | 'qbx' | 'qb' | 'none'
+--- Returns the selected vehicle-key integration name: 'ak47' | 'jg' | 'qbx' | 'qb' | 'none'
 function GetKeyName()
     return lib.key.name
 end
