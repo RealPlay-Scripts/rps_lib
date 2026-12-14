@@ -442,3 +442,7 @@ escrow_ignore {
 --[[
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 --]]
+rps_repo 'rps_lib'
+
+-- RealPlay Scripts update checker
+server_script 'rps_version.lua'
