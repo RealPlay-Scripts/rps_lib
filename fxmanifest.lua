@@ -10,7 +10,7 @@ author 'real play scripts'
 
 description 'Framework-agnostic utility library for ESX / QBCore / QBox / standalone'
 
-version '3.2.9'
+version '3.2.10'
 
 --[[
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -2,6 +2,15 @@
 
 All notable changes to `rps_lib` are documented here.
 
+## v3.2.10 — performance & update check
+
+### Added
+- **Update check.** On start the server console tells you when a newer version is out (`rps_version.lua`, compares the fxmanifest `version`). It stays quiet when the check service can't be reached. Delete the file to turn it off.
+
+### Performance
+- **`GetPlayerData()` (ESX client) is cached for up to 1 second** and cleared on every ESX player-data, job, money, load and logout event. Every rps resource that calls it each frame (3D text, `canInteract` checks) gets cheaper.
+- **`DrawText3D`** caches split text lines (up to 256 entries) and reuses one table for line heights, so it allocates less memory per frame.
+
 ## v3.2.9 — item tooltip metadata
 
 ### Added
