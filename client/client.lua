@@ -403,3 +403,21 @@ function CancelMinigame(name)
 end
 
 exports('CancelMinigame', CancelMinigame)
+
+-- ─────────────────────────────────────────────
+-- Gang (delegates to lib.gang.impl — see integrations/gang/). Local-cache
+-- read only — NOT authoritative, same caveat as HasItem above.
+-- ─────────────────────────────────────────────
+
+function GetGangName()
+    return lib.gang.name
+end
+
+exports('GetGangName', GetGangName)
+
+--- Returns the local player's own gang: { name, label, grade = { level, name, isboss } } | nil
+function GetPlayerGang()
+    return lib.gang.impl.GetPlayerGang()
+end
+
+exports('GetPlayerGang', GetPlayerGang)

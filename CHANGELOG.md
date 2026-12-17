@@ -2,6 +2,16 @@
 
 All notable changes to `rps_lib` are documented here.
 
+## v3.3.0 — XP module
+
+### Added
+
+- **New XP/leveling module** (`xp/shared.lua`, `xp/server.lua`, `xp/client.lua`, `configs/config_xp.lua`), ported from the standalone `pickle_xp` resource and rebuilt on `rps_lib`'s own framework abstraction instead of its original oxmysql + per-framework bridge — persistence goes through the existing `GetPlayerMetadata`/`SetPlayerMetadata` (saved with the character on ESX/QBCore/Qbox, in-memory only on standalone), so no new database table or oxmysql dependency was introduced.
+- Config-driven categories (`Config.XP.Categories`, each with `label`/`xpStart`/`xpFactor`/`maxLevel`) plus `RegisterXPCategory` to add one at runtime from another resource.
+- Server: `AddXP`/`RemoveXP`/`SetXP`/`GetXP`/`GetLevel`/`GetXPData` (all `source`-first). Client: `GetXP`/`GetLevel`/`GetXPData` (local read-only cache, synced from the server — **not authoritative**, same caveat as `HasItem`/`GetItemCount`) plus an ox_lib context menu on `Config.XP.MenuCommand` (default `/xpdisplay`). Shared: `GetLevelXP`/`GetCategoryLevel` (pure curve math, usable from either side).
+- Fixed a real bug from the original source during the port: its `GetPlayerXPData(source, name)` called `GetPlayerXP(k)` without `source` inside the per-category loop (passed the category key where `source` belonged) — `GetXPData` here correctly calls `GetXP(source, name)`.
+- See `INTEGRATION_GUIDE.md` §6m for full usage, the event names used to sync the client cache, and the `level_xp` = "threshold for the CURRENT level, not the next one" caveat carried over from the original curve math.
+
 ## v3.2.10 — performance & update check
 
 ### Added

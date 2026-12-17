@@ -82,6 +82,19 @@ Config.Phone = 'auto'
 ---   'none'             - no bank integration
 Config.Bank = 'auto'
 
+--- Which gang integration to use. rcore_gangs is a dynamic, player-created
+--- organization system (leader/members/rank/balance/vehicles/garage+storage
+--- points) — nothing like it exists on qb-core/qbx_core, whose own native
+--- gang systems are just a static Shared.Gangs-style definition table
+--- assigned to a player like a job. See INTEGRATION_GUIDE.md §6n.
+---   'auto'  - auto-detect rcore_gangs, else qb/qbox (whichever is the
+---             detected framework), else none (recommended)
+---   'rcore' - force integrations/gang/rcore (rcore_gangs)
+---   'qbox'  - force integrations/gang/qbox (qbx_core native gangs)
+---   'qb'    - force integrations/gang/qb   (qb-core native gangs)
+---   'none'  - no gang integration
+Config.Gang = 'auto'
+
 --- Which dispatch integration to use.
 ---   'auto' - auto-detect qb-dispatch, y_dispatch (Qbox), origen_police, ps-dispatch,
 ---            then tk_dispatch, else esx (native broadcast, if that's the detected
@@ -93,7 +106,7 @@ Config.Bank = 'auto'
 ---   'ps'   - force integrations/dispatch/ps   (ps-dispatch)
 ---   'tk'   - force integrations/dispatch/tk   (tk_dispatch)
 ---   'none' - no dispatch integration
-Config.Dispatch = 'auto'
+Config.Dispatch = 'tk'
 
 --- Which vehicle-key integration to use.
 ---   'auto' - auto-detect ak47_vehiclekeys, jg-vehiclekeys, qbx_vehiclekeys, then qb-vehiclekeys, else none (recommended)
@@ -125,6 +138,10 @@ Config.Drugs = 'auto'
 
 --- Drug USE tracking (drug tests, multi drug script) is configured in
 --- configs/config_drugs.lua -> Config.DrugUse (same folder)
+
+--- Generic XP/leveling system (config-driven categories, any number of
+--- consuming resources) is configured in configs/config_xp.lua -> Config.XP
+--- (same folder)
 
 --- Print debug info to console (detected framework, missing callbacks, etc.)
 Config.Debug = true

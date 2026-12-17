@@ -21,7 +21,7 @@
 
 lib = lib or {}
 
-for _, key in ipairs({ 'frameworks', 'garages', 'progressbars', 'ambulances', 'notifications', 'inventories', 'targets', 'phones', 'banks', 'dispatches', 'keys', 'jails', 'drugs' }) do
+for _, key in ipairs({ 'frameworks', 'garages', 'progressbars', 'ambulances', 'notifications', 'inventories', 'targets', 'phones', 'banks', 'dispatches', 'keys', 'jails', 'drugs', 'gangs' }) do
     if rawget(lib, key) == nil then
         rawset(lib, key, {})
     end

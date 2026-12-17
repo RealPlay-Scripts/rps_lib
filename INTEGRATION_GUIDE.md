@@ -64,7 +64,10 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `GetKeyName` | `() -> 'ak47'\|'jg'\|'qbx'\|'qb'\|'none'` | See §6j |
 | `GetJailName` | `() -> 'tk'\|'none'` | See §6k |
 | `GetDrugsName` | `() -> 'rcore'\|'none'` | See §6l |
+| `GetGangName` | `() -> 'rcore'\|'qbox'\|'qb'\|'none'` | See §6n |
 | `GetJobs` | `() -> table` | Framework's shared job table, passthrough (not normalized) |
+| `GetLevelXP` | `(category, level) -> number` | XP threshold for that level in that category — see §6m |
+| `GetCategoryLevel` | `(category, xp) -> number` | Level reached with that much XP — see §6m |
 
 ### Client only
 
@@ -103,6 +106,10 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `StartMinigameAsync` | `(name, callback)` | `callback(success)` instead of blocking — see §6l |
 | `IsMinigameActive` | `(name) -> bool` | |
 | `CancelMinigame` | `(name) -> bool` | |
+| `GetXP` | `(category) -> number` | Local read-only cache, **not authoritative** — see §6m |
+| `GetLevel` | `(category) -> number` | See §6m |
+| `GetXPData` | `() -> table` | `{ [category] = { label, xp, level, level_xp } }` — see §6m |
+| `GetPlayerGang` | `() -> { name, label, grade = { level, name, isboss } }\|nil` | Local player's own gang, **not authoritative** — see §6n |
 
 ### Server only
 
@@ -174,6 +181,16 @@ All of these are called as `exports.rps_lib:FunctionName(...)`. The `lib.table`/
 | `GetAllLabBonuses` | `(labId) -> table` | Default keys: `fasterTime`, `moreItems`, `fasterGrowth`, `lessPolice` |
 | `SeizeItems` | `(targetId) -> bool` | |
 | `RemoveSentence` | `(targetId, minutes) -> bool` | Shortens a timed sentence; can't shorten one with no end |
+| `GetXP` | `(source, category) -> number` | See §6m |
+| `GetLevel` | `(source, category) -> number` | See §6m |
+| `GetXPData` | `(source) -> table` | `{ [category] = { label, xp, level, level_xp } }` — see §6m |
+| `AddXP` / `RemoveXP` | `(source, category, amount) -> bool` | Clamped to the category's curve (`0` to the max-level threshold) — see §6m |
+| `SetXP` | `(source, category, amount) -> bool` | Same clamp as `AddXP`/`RemoveXP` |
+| `RegisterXPCategory` | `(name, label, xpStart, xpFactor, maxLevel)` | Adds a category at runtime and broadcasts it to every connected client — see §6m |
+| `GetGangs` | `() -> table` | Framework's gang-definition table, passthrough; `{}` on rcore (no static definitions) — see §6n |
+| `GetPlayerGang` | `(source) -> { name, label, grade = { level, name, isboss } }\|nil` | Normalized across providers — see §6n |
+| `SetGang` | `(source, gangName, grade?) -> bool` | Assigns/joins a gang — see §6n |
+| `RemovePlayerGang` | `(source) -> bool` | Clears/leaves the player's current gang — see §6n |
 
 ## 5. Worked example: a full resource using `rps_lib`
 
@@ -581,6 +598,67 @@ local config, categoryKey = exports.rps_lib:GetUpgradeConfig('someUpgradeKey')
 `GetUpgradeConfig` returns **two** values (`config`, `categoryKey`), confirmed via rcore_drugs' own two-variable usage example — capture both, not just the first. The internal fields of `GetPurchasedUpgrades`/`GetCategoryUpgrades`'s returned tables and `GetUpgradeConfig`'s config table aren't documented by rcore_drugs itself, so they're passed through as-is. `GetAllLabBonuses`'s default keys (`fasterTime`, `moreItems`, `fasterGrowth`, `lessPolice`) are from rcore_drugs' own example — other keys may exist and aren't documented either way.
 
 rcore_drugs also fires `rcore_drugs:api:client:onDealSuccess(selectedDrugs, totalPrice)` and `rcore_drugs:api:server:onDealSuccess(playerId, selectedDrugs, totalPrice)` when a deal completes. These are plain FiveM events, not exports — there's no cross-provider variance to abstract over with only one provider, so just `RegisterNetEvent`/`AddEventHandler` them directly instead of going through `rps_lib`.
+
+## 6m. XP
+
+A generic, config-driven XP/leveling system — not an integration with any third-party resource (there's no `GetXPName`/provider to detect). Ported from the standalone `pickle_xp` resource and rebuilt on `rps_lib`'s own `GetPlayerMetadata`/`SetPlayerMetadata` instead of its original oxmysql table, so it persists with the character on ESX/QBCore/Qbox and is session-only on standalone (same caveat as every other metadata-backed feature — see §9).
+
+Categories are defined in `configs/config_xp.lua` -> `Config.XP.Categories`:
+
+```lua
+Config.XP.Categories = {
+    ['firefighter'] = { label = 'Firefighter', xpStart = 1000, xpFactor = 0.2, maxLevel = 10 },
+}
+```
+
+```lua
+-- Server
+exports.rps_lib:AddXP(source, 'firefighter', 100)
+exports.rps_lib:RemoveXP(source, 'firefighter', 50)
+exports.rps_lib:SetXP(source, 'firefighter', 1000)
+local level = exports.rps_lib:GetLevel(source, 'firefighter')
+local data = exports.rps_lib:GetXPData(source) -- { firefighter = { label, xp, level, level_xp }, ... }
+
+-- Register a category at runtime instead of editing config_xp.lua
+exports.rps_lib:RegisterXPCategory('mining', 'Mining', 500, 0.3, 15)
+
+-- Client — local cache only, NOT authoritative (same caveat as HasItem/GetItemCount, §6d)
+local level = exports.rps_lib:GetLevel('firefighter')
+
+-- Shared (either side) — pure curve math, no player involved
+local threshold = exports.rps_lib:GetLevelXP('firefighter', 2)
+```
+
+**The curve, traced exactly (not re-derived from the README's simplified description):** `xpStart` is the XP threshold for level 1 — below it, level is 1. Each level after that multiplies the *previous* level's threshold by `(1 + xpFactor)`, up to `maxLevel` (the threshold stops increasing once `maxLevel` is reached). This means `GetLevelXP(category, 2)` is `xpStart` already grown by one factor step, **not** `xpStart` itself — a quirk of the original algorithm, carried over as-is rather than "fixed" into something that doesn't match what was actually ported.
+
+**`level_xp`** (in `GetXPData`'s per-category table) is the threshold for the **current** level, not the next one — the same quirk shows up here. The built-in `/xpdisplay` menu (ox_lib context menu, `Config.XP.MenuCommand`) caps the displayed XP to `level_xp` purely so its progress percentage never shows over 100%, not because that's "XP needed for next level."
+
+**Client sync:** the client's `GetXP`/`GetLevel`/`GetXPData` read a local cache kept in sync by the server over three events — `rps_lib:client:xpCategories` (category table), `rps_lib:client:xpInit` (the player's full XP data), `rps_lib:client:xpUpdate` (one category after a change) — pushed automatically on `rps_lib:server:playerLoaded` (ESX/QBCore/Qbox) and once more on resource start via `rps_lib:server:xpInit` (the standalone fallback, since there's no `playerLoaded` event there). You don't need to listen to any of these yourself — they only exist to keep the client-side cache current.
+
+A real bug from the original `pickle_xp` source was **not** carried over: its server-side `GetPlayerXPData(source, name)` called `GetPlayerXP(k)` without `source` inside the per-category loop (it passed the category key where `source` belonged, so every category read the same, wrong player's XP). `GetXPData` here calls `GetXP(source, name)` correctly for each category.
+
+## 6n. Gang
+
+Hybrid detection like §6h (Bank): `rcore_gangs` is a specific resource (dynamic, player-created organizations — leader, members, named rank, balance, vehicles, garage/storage points), checked first regardless of framework. qb-core and qbx_core each have their own NATIVE gang system (a static `Shared.Gangs`-style definition table assigned to a player like a job — nothing like rcore_gangs' real orgs), so those are only picked as framework-based fallbacks. `Config.Gang` in `config.lua` controls it (`'auto'` / `'rcore'` / `'qbox'` / `'qb'` / `'none'`).
+
+All three providers' signatures were confirmed against real sources before wrapping: qb-core's own installed `server/player.lua` (`Player:SetGang(gang, grade)`, `PlayerData.gang = { name, label, grade = { name, level, isboss } }` — `isboss` nested **inside** `grade`), qbx_core's real docs (`exports/server`, `exports/shared`, `types/player`, `events/client`+`events/server` — `PlayerGang` type is `{ name, label, isboss, grade = { name, level } }`, note `isboss` is **top-level** here, not nested — the two frameworks' shapes genuinely differ), and rcore_gangs' real docs (`api/api-client`, `api/api-server`).
+
+```lua
+-- Server
+local gangs = exports.rps_lib:GetGangs() -- framework's gang-definition table, passthrough ({} on rcore)
+local gang = exports.rps_lib:GetPlayerGang(source) -- { name, label, grade = { level, name, isboss } } | nil
+exports.rps_lib:SetGang(source, 'ballas', 2) -- grade is optional
+exports.rps_lib:RemovePlayerGang(source)
+
+-- Client — local read-only cache, NOT authoritative (same caveat as HasItem/GetItemCount, §6d)
+local myGang = exports.rps_lib:GetPlayerGang()
+```
+
+**Normalization across providers:** qb/qbox both return a numeric `grade.level` from their static gang-definition tables. rcore_gangs has no numeric rank index documented anywhere — ranks are strings defined in its own `Config.GangRanks` — so `grade.level` is always `nil` when rcore_gangs is active; read `grade.name` instead. `grade.isboss` on rcore means "privileged rank" (its documented `access` flag), not specifically "is the gang leader" (that's the separate `superaccess` flag, not exposed here).
+
+`SetGang`/`RemovePlayerGang` on rcore_gangs are a best-effort mapping onto a genuinely different concept: rcore_gangs has no "assign to a predefined gang type" idea the way qb/qbox do, so `gangName` is treated as an *existing* rcore gang's tag/name, `SetGang` calls its `AddMember` (+ `SetMemberRank` if `grade` is given), and `RemovePlayerGang` resolves the player's current gang first, then calls `LeaveGang`.
+
+**Deliberately NOT wrapped:** rcore_gangs' deeper organization-management surface — `CreateGang`/`DeleteGang`/`KickMember`/`SetMemberLeader`/`AddCheckpoint`/`RemoveCheckpoint`/`AddVehicle`/`RemoveVehicle`/`AddBalance`/`RemoveBalance`, and its `rcore_gangs:server:increase_loyalty`/`decrease_loyalty` events. None of qb/qbox has an equivalent (gangs there aren't player-created), so there's no cross-provider shape to normalize — call `exports['rcore_gangs']:...` directly from your own resource for these.
 
 ## 7. The callback bridge, explained
 

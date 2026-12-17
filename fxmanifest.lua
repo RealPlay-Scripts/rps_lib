@@ -10,7 +10,9 @@ author 'real play scripts'
 
 description 'Framework-agnostic utility library for ESX / QBCore / QBox / standalone'
 
-version '3.2.10'
+version '3.3.0'
+
+rps_repo 'rps_lib'
 
 --[[
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -38,7 +40,10 @@ shared_scripts {
     'integrations/key/init.lua',
     'integrations/jail/init.lua',
     'configs/config_drugs.lua',
-    'integrations/drugs/init.lua'
+    'integrations/drugs/init.lua',
+    'integrations/gang/init.lua',
+    'configs/config_xp.lua',
+    'xp/shared.lua'
 }
 
 -- Client-only
@@ -96,8 +101,13 @@ client_scripts {
     'integrations/jail/none/client.lua',
     'integrations/drugs/rcore/client.lua',
     'integrations/drugs/none/client.lua',
+    'integrations/gang/qb/client.lua',
+    'integrations/gang/qbox/client.lua',
+    'integrations/gang/rcore/client.lua',
+    'integrations/gang/none/client.lua',
     'client/3dtext.lua',
-    'client/client.lua'
+    'client/client.lua',
+    'xp/client.lua'
 }
 
 -- Server-only
@@ -150,7 +160,13 @@ server_scripts {
     'integrations/jail/none/server.lua',
     'integrations/drugs/rcore/server.lua',
     'integrations/drugs/none/server.lua',
-    'server/server.lua'
+    'integrations/gang/qb/server.lua',
+    'integrations/gang/qbox/server.lua',
+    'integrations/gang/rcore/server.lua',
+    'integrations/gang/none/server.lua',
+    'server/server.lua',
+    'server/rps_version.lua',
+    'xp/server.lua'
 }
 
 --[[
@@ -205,7 +221,14 @@ exports {
     'StartMinigame',
     'StartMinigameAsync',
     'IsMinigameActive',
-    'CancelMinigame'
+    'CancelMinigame',
+    'GetGangName',
+    'GetPlayerGang',
+    'GetLevelXP',
+    'GetCategoryLevel',
+    'GetXP',
+    'GetLevel',
+    'GetXPData'
 }
 
 -- Server exports
@@ -306,7 +329,21 @@ server_exports {
     'GetCategoryUpgrades',
     'IsUpgradeAvailable',
     'GetLabBonuses',
-    'GetAllLabBonuses'
+    'GetAllLabBonuses',
+    'GetGangName',
+    'GetGangs',
+    'GetPlayerGang',
+    'SetGang',
+    'RemovePlayerGang',
+    'GetLevelXP',
+    'GetCategoryLevel',
+    'GetXP',
+    'GetLevel',
+    'GetXPData',
+    'AddXP',
+    'RemoveXP',
+    'SetXP',
+    'RegisterXPCategory'
 }
 
 dependency {
@@ -331,6 +368,9 @@ escrow_ignore {
     'integrations/jail/init.lua',
     'configs/config_drugs.lua',
     'integrations/drugs/init.lua',
+    'integrations/gang/init.lua',
+    'configs/config_xp.lua',
+    'xp/shared.lua',
 
     'framework/esx/client.lua',
     'framework/qb/client.lua',
@@ -385,8 +425,13 @@ escrow_ignore {
     'integrations/jail/none/client.lua',
     'integrations/drugs/rcore/client.lua',
     'integrations/drugs/none/client.lua',
+    'integrations/gang/qb/client.lua',
+    'integrations/gang/qbox/client.lua',
+    'integrations/gang/rcore/client.lua',
+    'integrations/gang/none/client.lua',
     'client/3dtext.lua',
     'client/client.lua',
+    'xp/client.lua',
 
     'framework/esx/server.lua',
     'framework/qb/server.lua',
@@ -436,13 +481,15 @@ escrow_ignore {
     'integrations/jail/none/server.lua',
     'integrations/drugs/rcore/server.lua',
     'integrations/drugs/none/server.lua',
+    'integrations/gang/qb/server.lua',
+    'integrations/gang/qbox/server.lua',
+    'integrations/gang/rcore/server.lua',
+    'integrations/gang/none/server.lua',
     'server/server.lua',
+    'server/rps_version.lua',
+    'xp/server.lua'
 }
 
 --[[
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 --]]
-rps_repo 'rps_lib'
-
--- RealPlay Scripts update checker
-server_script 'rps_version.lua'

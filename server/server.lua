@@ -534,6 +534,36 @@ function GetAllLabBonuses(labId)
 end
 
 -- ─────────────────────────────────────────────
+-- Gang (delegates to lib.gang.impl — see integrations/gang/). rcore_gangs is a
+-- dynamic, player-created organization; qb/qbox are static gang-definition
+-- tables assigned like a job — see INTEGRATION_GUIDE.md §6n.
+-- ─────────────────────────────────────────────
+
+function GetGangName()
+    return lib.gang.name
+end
+
+--- Gang definitions ({} on rcore — see integrations/gang/rcore/server.lua)
+function GetGangs()
+    return lib.gang.impl.GetGangs()
+end
+
+--- Returns { name, label, grade = { level, name, isboss } } | nil for the given player.
+function GetPlayerGang(source)
+    return lib.gang.impl.GetPlayerGang(source)
+end
+
+--- Assigns/joins a gang. grade is optional.
+function SetGang(source, gangName, grade)
+    return lib.gang.impl.SetGang(source, gangName, grade)
+end
+
+--- Clears/leaves the player's current gang.
+function RemovePlayerGang(source)
+    return lib.gang.impl.RemovePlayerGang(source)
+end
+
+-- ─────────────────────────────────────────────
 -- Server callback registry (paired with client TriggerServerCallback)
 -- ─────────────────────────────────────────────
 
@@ -673,3 +703,8 @@ exports('GetCategoryUpgrades', GetCategoryUpgrades)
 exports('IsUpgradeAvailable', IsUpgradeAvailable)
 exports('GetLabBonuses', GetLabBonuses)
 exports('GetAllLabBonuses', GetAllLabBonuses)
+exports('GetGangName', GetGangName)
+exports('GetGangs', GetGangs)
+exports('GetPlayerGang', GetPlayerGang)
+exports('SetGang', SetGang)
+exports('RemovePlayerGang', RemovePlayerGang)
