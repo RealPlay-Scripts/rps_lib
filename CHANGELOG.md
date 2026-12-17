@@ -2,7 +2,7 @@
 
 All notable changes to `rps_lib` are documented here.
 
-## v3.3.0 — XP module
+## v3.3.0 — XP module & gang integration
 
 ### Added
 
@@ -11,6 +11,10 @@ All notable changes to `rps_lib` are documented here.
 - Server: `AddXP`/`RemoveXP`/`SetXP`/`GetXP`/`GetLevel`/`GetXPData` (all `source`-first). Client: `GetXP`/`GetLevel`/`GetXPData` (local read-only cache, synced from the server — **not authoritative**, same caveat as `HasItem`/`GetItemCount`) plus an ox_lib context menu on `Config.XP.MenuCommand` (default `/xpdisplay`). Shared: `GetLevelXP`/`GetCategoryLevel` (pure curve math, usable from either side).
 - Fixed a real bug from the original source during the port: its `GetPlayerXPData(source, name)` called `GetPlayerXP(k)` without `source` inside the per-category loop (passed the category key where `source` belonged) — `GetXPData` here correctly calls `GetXP(source, name)`.
 - See `INTEGRATION_GUIDE.md` §6m for full usage, the event names used to sync the client cache, and the `level_xp` = "threshold for the CURRENT level, not the next one" caveat carried over from the original curve math.
+- **New gang integration module** (`integrations/gang/`), supporting `rcore_gangs` (checked first, same hybrid-detection pattern as `integrations/bank/`), plus qb-core's and qbx_core's own native gang systems as framework-based fallbacks. Signatures confirmed against rcore_gangs' real docs (api-client/api-server) and qbx_core's (exports/shared, exports/server, types/player, events/client+server) — not guessed.
+- `GetGangName`/`GetGangs`/`GetPlayerGang`/`SetGang`/`RemovePlayerGang` (server), `GetPlayerGang` (client, local-cache read). rcore_gangs' gang object (dynamic, player-created organizations — members/rank/balance/vehicles/garage+storage points) is normalized down to the same `{ name, label, grade = { level, name, isboss } }` shape qb/qbox use for their static gang-definition tables — rcore's rank is a name string, not a numeric level, so `grade.level` is left `nil` there rather than guessed at.
+- rcore_gangs' deeper organization-management surface (create/disband gang, kick/promote members, balance, vehicles, checkpoints) is intentionally NOT wrapped — call `exports['rcore_gangs']:...` directly for those; see `integrations/gang/rcore/server.lua`.
+- `Config.Gang` in `config.lua` (`'auto'` / `'rcore'` / `'qbox'` / `'qb'` / `'none'`). See `INTEGRATION_GUIDE.md` §6n.
 
 ## v3.2.10 — performance & update check
 
